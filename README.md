@@ -1,16 +1,52 @@
-# React + Vite
+# Recipe Vault
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Recipe Vault is a personal cookbook built with React. You can save recipes with photos, ingredients, and instructions, browse them by category, edit or delete them, and mark favorites. Recipes and favorites are stored in the browser's local storage.
 
-Currently, two official plugins are available:
+## Screenshots
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+<!-- Add screenshots here -->
 
-## React Compiler
+| Home | Recipes | Recipe detail |
+| --- | --- | --- |
+| _Screenshot placeholder_ | _Screenshot placeholder_ | _Screenshot placeholder_ |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Features
 
-## Expanding the ESLint configuration
+- Browse saved recipes and filter them by category with `/recipes?category=breakfast`
+- Create recipes with a gallery image, upload, camera photo, or image URL
+- Form validation for the title, description, category, photo, and ingredients
+- View, update, and delete a recipe
+- Save favorite recipes and remove them later
+- Responsive layout, keyboard focus styles, and page titles and descriptions
+- Recipe structured data (JSON-LD) on the recipe detail page
+- Pointer animations are skipped on touch devices and when reduced motion is preferred
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Tech stack
+
+- React 19
+- Vite
+- Tailwind CSS v4
+- React Router
+- React Hook Form
+- Motion
+- Lucide React
+- React Toastify
+
+## How to run
+
+```bash
+npm install
+npm run dev
+```
+
+Open the local URL printed by Vite, usually `http://localhost:5173`.
+
+Other commands:
+
+```bash
+npm run lint
+npm run build
+npm run preview
+```
+
+Before deploying, replace `https://recipe-vault.vercel.app` in `public/robots.txt` and `public/sitemap.xml` with the site's real address. Recipes live in local storage, so individual recipe pages are not listed in the sitemap.

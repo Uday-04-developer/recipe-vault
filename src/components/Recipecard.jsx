@@ -1,125 +1,76 @@
-import React from "react";
 import { Link } from "react-router-dom";
 import ShinyText from "./ShinyText";
 import Magnet from "./Magnet";
-
 import BlurCard from "./BlurCard";
+import { unsplashSrcSet } from "@/lib/imageUtils";
 
 const Recipecard = (props) => {
   const { id, image, title, chef, description } = props.recipe;
+  const summary = description || "";
   return (
-    //  <Magnet
-    //   padding={80}
-    //   magnetStrength={25}
-    //   wrapperClassName="inline-block"
-    // >
     <BlurCard
       delay={100}
       direction="bottom"
-      className="inline-block ml-8 "
-      onAnimationComplete={() => console.log("Card animation completed!")}
+      className="w-full max-w-md mx-auto sm:mx-0"
     >
-      <Magnet padding={50} disabled={false} magnetStrength={20}>
-        <div className="card w-[30vw]">
-          
+      <Magnet padding={50} disabled={false} magnetStrength={20} wrapperClassName="w-full">
+        <article className="card w-full max-w-md">
           <Link
-            to={`details/${id}`}
-            className=" w-[30vw] p-6 m-3 overflow-hidden rounded-2xl 
-            cursor-pointer 
-            shadow-xl shadow-white/30 
-            transition-all duration-300 ease-out 
-            hover:scale-103 
+            to={`/recipes/details/${id}`}
+            className="w-full p-4 sm:p-6 m-0 sm:m-1 overflow-hidden rounded-2xl
+            cursor-pointer
+            shadow-xl shadow-white/30
+            transition-all duration-300 ease-out
+            hover:scale-103
             hover:shadow-2xl hover:shadow-purple-500/40
-            flex flex-col h-[500px] bg-white/8 backdrop-blur-md" // Added fixed height and flex
+            flex flex-col min-h-[420px] sm:h-[500px] bg-white/8 backdrop-blur-md"
           >
-            {/* Image with fixed height */}
             <div className="shrink-0 mb-4">
               <img
-                className="w-full h-[180px] object-cover object-bottom rounded-2xl" // Fixed image height
+                className="w-full h-[180px] object-cover object-bottom rounded-2xl"
                 src={image}
-                alt=""
+                srcSet={unsplashSrcSet(image)}
+                sizes="(min-width: 1280px) 400px, (min-width: 640px) 50vw, 100vw"
+                width="400"
+                height="180"
+                loading="lazy"
+                alt={title ? `${title}` : "Recipe photo"}
               />
             </div>
 
-            {/* Content container */}
             <div className="flex flex-col grow">
-              {/* Title with fixed height */}
-              <h1 className="text-xl font-bold mb-3 text-white text-center line-clamp-2 min-h-12">
+              <h2 className="text-xl font-bold mb-3 text-white text-center line-clamp-2 min-h-12">
                 {title}
-              </h1>
+              </h2>
 
-              {/* Description with scroll */}
               <div className="grow mb-3 overflow-y-auto">
                 <div className="Description-inshort text-sm text-zinc-300 leading-relaxed">
                   <ShinyText
                     text={
-                      description.slice(0, 120) +
-                      (description.length > 120 ? "..." : "")
+                      summary.slice(0, 120) +
+                      (summary.length > 120 ? "..." : "")
                     }
                     disabled={false}
                     speed={3}
                     className="text-sm italic font-normal"
                   />
-                  <small className="text-blue-600 hover:text-blue-400 opacity-100 font-medium cursor-alias ml-1">
+                  <small className="text-blue-300 hover:text-blue-200 opacity-100 font-medium cursor-alias ml-1">
                     more
                   </small>
                 </div>
               </div>
 
-              {/* Chef section at bottom */}
               <div className="shrink-0 mt-auto">
-                <h4 className="text-sm font-semibold text-right text-white italic">
+                <p className="text-sm font-semibold text-right text-white italic">
                   {chef}
-                </h4>
-                <h4 className="text-sm font-semibold text-right text-red-400 italic">
+                </p>
+                <p className="text-sm font-semibold text-right text-red-300 italic">
                   — Chef
-                </h4>
+                </p>
               </div>
             </div>
           </Link>
-          {/* this is main card */}
-          {/* <Link
-            to={`details/${id}`}
-            className=" w-[30vw] p-10 m-3 overflow-hidden rounded-2xl 
-           cursor-pointer 
-           shadow-xl shadow-white/30 
-           transition-all duration-300 ease-out 
-           hover:scale-103 
-           hover:shadow-2xl hover:shadow-purple-500/40 flex flex-col h-[500px]"
-          >
-            <img
-              className=" w-full h-[35vh] object-cover object-bottom   overflow-hidden rounded-2xl"
-              src={image}
-              alt=""
-            />
-            <h1
-              className="text-2xl font-bold mb-2 text-white text-center p-3 tracking-tight leading-snug
-      "
-            >
-              {title}
-            </h1>
-
-            <div className="Description-inshort flex flex-wrap items-baseline  text-sm text-zinc-500 mb-2 leading-relaxed">
-              <ShinyText
-                text={description.slice(0, 100)}
-                disabled={false}
-                speed={3}
-                className="text-sm italic font-normal"
-              />
-
-              <small className="text-blue-600 hover:text-blue-400 opacity-100 font-medium cursor-alias ml-1">
-                more
-              </small>
-            </div>
-
-            <h4 className="text-sm font-semibold text-right text-white mt-4 italic">
-              {chef}
-            </h4>
-            <h4 className="text-sm font-semibold text-right text-red-400  italic">
-              — Chef
-            </h4>
-          </Link> */}
-        </div>
+        </article>
       </Magnet>
     </BlurCard>
   );

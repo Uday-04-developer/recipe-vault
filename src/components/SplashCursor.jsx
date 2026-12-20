@@ -57,6 +57,7 @@ function SplashCursor({
     let pointers = [new pointerPrototype()];
 
     const { gl, ext } = getWebGLContext(canvas);
+    if (!gl) return;
     if (!ext.supportLinearFiltering) {
       config.DYE_RESOLUTION = 256;
       config.SHADING = false;
@@ -670,15 +671,18 @@ function SplashCursor({
     initFramebuffers();
     let lastUpdateTime = Date.now();
     let colorUpdateTimer = 0.0;
+    let frameId = 0;
+    let stopped = false;
 
     function updateFrame() {
+      if (stopped) return;
       const dt = calcDeltaTime();
       if (resizeCanvas()) initFramebuffers();
       updateColors(dt);
       applyInputs();
       step(dt);
       render(null);
-      requestAnimationFrame(updateFrame);
+      frameId = requestAnimationFrame(updateFrame);
     }
 
     function calcDeltaTime() {
@@ -955,13 +959,16 @@ function SplashCursor({
       return hash;
     }
 
+    const listeners = new AbortController();
+    const signal = listeners.signal;
+
     window.addEventListener('mousedown', e => {
       let pointer = pointers[0];
       let posX = scaleByPixelRatio(e.clientX);
       let posY = scaleByPixelRatio(e.clientY);
       updatePointerDownData(pointer, -1, posX, posY);
       clickSplat(pointer);
-    });
+    }, { signal });
 
     document.body.addEventListener('mousemove', function handleFirstMouseMove(e) {
       let pointer = pointers[0];
@@ -971,7 +978,7 @@ function SplashCursor({
       updateFrame();
       updatePointerMoveData(pointer, posX, posY, color);
       document.body.removeEventListener('mousemove', handleFirstMouseMove);
-    });
+    }, { signal });
 
     window.addEventListener('mousemove', e => {
       let pointer = pointers[0];
@@ -979,7 +986,7 @@ function SplashCursor({
       let posY = scaleByPixelRatio(e.clientY);
       let color = pointer.color;
       updatePointerMoveData(pointer, posX, posY, color);
-    });
+    }, { signal });
 
     document.body.addEventListener('touchstart', function handleFirstTouchStart(e) {
       const touches = e.targetTouches;
@@ -991,7 +998,7 @@ function SplashCursor({
         updatePointerDownData(pointer, touches[i].identifier, posX, posY);
       }
       document.body.removeEventListener('touchstart', handleFirstTouchStart);
-    });
+    }, { signal });
 
     window.addEventListener('touchstart', e => {
       const touches = e.targetTouches;
@@ -1001,7 +1008,7 @@ function SplashCursor({
         let posY = scaleByPixelRatio(touches[i].clientY);
         updatePointerDownData(pointer, touches[i].identifier, posX, posY);
       }
-    });
+    }, { signal });
 
     window.addEventListener(
       'touchmove',
@@ -1014,7 +1021,7 @@ function SplashCursor({
           updatePointerMoveData(pointer, posX, posY, pointer.color);
         }
       },
-      false
+      { signal }
     );
 
     window.addEventListener('touchend', e => {
@@ -1023,9 +1030,15 @@ function SplashCursor({
       for (let i = 0; i < touches.length; i++) {
         updatePointerUpData(pointer);
       }
-    });
+    }, { signal });
 
     updateFrame();
+
+    return () => {
+      stopped = true;
+      cancelAnimationFrame(frameId);
+      listeners.abort();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     SIM_RESOLUTION,
@@ -1045,8 +1058,8 @@ function SplashCursor({
   ]);
 
   return (
-    <div className="fixed top-0 left-0 z-50 pointer-events-none w-full h-full">
-      <canvas ref={canvasRef} id="fluid" className="w-screen h-screen block"></canvas>
+    <div className="fixed top-0 left-0 z-50 pointer-events-none w-full h-full overflow-hidden" aria-hidden="true">
+      <canvas ref={canvasRef} id="fluid" className="w-full h-full block"></canvas>
     </div>
   );
 }

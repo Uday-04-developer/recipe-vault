@@ -1,50 +1,24 @@
-import React, { useRef, useEffect } from 'react';
-import { gsap } from 'gsap';
+import { motion, useReducedMotion } from 'motion/react';
 
-const AnimateOnLoad = ({ 
-  children, 
-  className = '', 
-  from = { opacity: 0, y: 20 }, 
-  to = { opacity: 1, y: 0 }, 
+const AnimateOnLoad = ({
+  children,
+  className = '',
+  from = { opacity: 0, y: 20 },
+  to = { opacity: 1, x: 0, y: 0 },
   duration = 0.6,
   delay = 0,
-  ease = 'power3.out'
 }) => {
-  const ref = useRef(null);
-
-  useEffect(() => {
-    const element = ref.current;
-    
-    // Create the animation
-    const tl = gsap.timeline({
-      delay: delay,
-      onComplete: () => {
-        // Clean up inline styles after animation completes
-        if (element) {
-          gsap.set(element, { clearProps: "opacity,transform" });
-        }
-      }
-    });
-
-    tl.fromTo(element, 
-      { ...from },
-      { 
-        ...to, 
-        duration: duration, 
-        ease: ease 
-      }
-    );
-
-    return () => {
-      // Kill animation on unmount
-      tl.kill();
-    };
-  }, [from, to, duration, delay, ease]);
+  const reduceMotion = useReducedMotion();
 
   return (
-    <div ref={ref} className={className} style={{ opacity: 0 }}>
+    <motion.div
+      className={className}
+      initial={reduceMotion ? false : from}
+      animate={to}
+      transition={{ duration, delay, ease: [0.215, 0.61, 0.355, 1] }}
+    >
       {children}
-    </div>
+    </motion.div>
   );
 };
 

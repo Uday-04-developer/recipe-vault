@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#1e3040"/>
+  <path d="M470 250 600 140l130 110v150H470z" fill="none" stroke="#ead9ad" stroke-width="14" stroke-linejoin="round"/>
+  <ellipse cx="600" cy="245" rx="28" ry="48" fill="none" stroke="#c56a45" stroke-width="10"/>
+  <path d="M600 200v90M582 212v66M618 212v66M600 290v62" stroke="#c56a45" stroke-width="10" stroke-linecap="round"/>
+  <text x="600" y="500" text-anchor="middle" fill="#ead9ad" font-family="Georgia, serif" font-size="76">Recipe Vault</text>
+  <text x="600" y="560" text-anchor="middle" fill="#ead9ad" font-family="Arial, sans-serif" font-size="28" letter-spacing="8">HOME FOR YOUR RECIPES</text>
+</svg>

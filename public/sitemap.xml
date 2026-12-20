@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://recipe-vault.vercel.app/</loc></url>
+  <url><loc>https://recipe-vault.vercel.app/recipes</loc></url>
+  <url><loc>https://recipe-vault.vercel.app/recipes?category=breakfast</loc></url>
+  <url><loc>https://recipe-vault.vercel.app/recipes?category=lunch</loc></url>
+  <url><loc>https://recipe-vault.vercel.app/recipes?category=high-tea</loc></url>
+  <url><loc>https://recipe-vault.vercel.app/recipes?category=dinner</loc></url>
+  <url><loc>https://recipe-vault.vercel.app/create</loc></url>
+  <url><loc>https://recipe-vault.vercel.app/favorites</loc></url>
+  <url><loc>https://recipe-vault.vercel.app/about</loc></url>
+</urlset>

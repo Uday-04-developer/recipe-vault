@@ -1,36 +1,31 @@
-import React from 'react'
+import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
-import Home from '../pages/Home'
-import About from '../pages/About'
-import Recipes from '../pages/Recipes'
-import Create from '../pages/Create'
-import SingleRecipes from '../pages/SingleRecipes'
-import Update from '@/pages/Update'
-import PageNotFound from '@/pages/PageNotFound'
-import Favorites from '@/pages/Fav'
 
-
-
+const Home = lazy(() => import('../pages/Home'))
+const About = lazy(() => import('../pages/About'))
+const Recipes = lazy(() => import('../pages/Recipes'))
+const Create = lazy(() => import('../pages/Create'))
+const SingleRecipes = lazy(() => import('../pages/SingleRecipes'))
+const Update = lazy(() => import('@/pages/Update'))
+const PageNotFound = lazy(() => import('@/pages/PageNotFound'))
+const Favorites = lazy(() => import('@/pages/Fav'))
 
 const MainRoutes = () => {
   return (
-    <div >
-
+    <main className="min-w-0">
+      <Suspense fallback={<p className="text-center text-white py-16" role="status">Loading…</p>}>
         <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/about" element={<About />} />
-            <Route path="/recipes" element={<Recipes />} />
-            {/* <Route path="/recipe/details/:id" element={<SingleRecipes />} />  */}
-            <Route path="/recipes/details/:id" element={<SingleRecipes />} />
-            <Route path="/favorites" element={<Favorites />} />
-            
-          
-            <Route path="/create" element={<Create />} />
-            <Route path="*" element={<PageNotFound />} />
-            <Route path="/create/recipe/" element={<Recipes />} />
-             <Route path="/edit-recipe/:id" element={<Update />} />
+          <Route path="/" element={<Home />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/recipes" element={<Recipes />} />
+          <Route path="/recipes/details/:id" element={<SingleRecipes />} />
+          <Route path="/favorites" element={<Favorites />} />
+          <Route path="/create" element={<Create />} />
+          <Route path="/edit-recipe/:id" element={<Update />} />
+          <Route path="*" element={<PageNotFound />} />
         </Routes>
-    </div>
+      </Suspense>
+    </main>
   )
 }
 

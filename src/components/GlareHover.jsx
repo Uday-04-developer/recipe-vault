@@ -16,7 +16,8 @@ const GlareHover = ({
   className = '',
   style = {},
   // CHANGE 1: Remove the '=' and braces here.
-  onClick // Should just be the prop name
+  onClick,
+  ariaLabel,
 }) => {
   const hex = glareColor.replace('#', '');
   let rgba = glareColor;
@@ -71,8 +72,10 @@ const GlareHover = ({
   };
 
   return (
-    <div
-      className={`relative grid place-items-center overflow-hidden border cursor-pointer ${className}`}
+    <button
+      type="button"
+      aria-label={ariaLabel}
+      className={`relative grid place-items-center overflow-hidden border cursor-pointer min-h-11 ${className}`}
       style={{
         width,
         height,
@@ -87,7 +90,7 @@ const GlareHover = ({
     >
       <div ref={overlayRef} style={overlayStyle} />
       {children}
-    </div>
+    </button>
   );
 };
 

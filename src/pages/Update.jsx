@@ -1,15 +1,17 @@
-import { useRef, useEffect, useContext } from "react";
-import { useForm, useFieldArray } from "react-hook-form";
+import { useEffect, useContext } from "react";
+import { useForm, useFieldArray, Controller } from "react-hook-form";
 import { recipecontext } from "../context/RecipeContext";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence } from "motion/react";
 import ShinyText from "@/components/ShinyText";
 import ScrollFloat from "@/components/AnimateOnScroll";
-import StarBorder from "@/components/StarBorder";
 import Magnet from "@/components/Magnet";
 import BlurCard from "@/components/BlurCard";
-import ImageTrail from "@/components/ImageTrail";
+import { LazyImageTrail } from "@/components/LazyPointerEffects";
+import RecipeImageInput from "@/components/RecipeImageInput.jsx";
+import { isValidRecipeImageRef } from "@/lib/imageUtils.js";
+
 const IMAGES = [
   "https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=400&h=300&fit=crop",
   "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400&h=300&fit=crop",
@@ -23,20 +25,32 @@ const IMAGES = [
   "https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?w=400&h=300&fit=crop",
 ];
 
+const requiredText = (message) => ({
+  validate: (value) => (typeof value === "string" && value.trim() !== "") || message,
+});
+
+const fieldClass =
+  "w-full p-4 min-h-11 bg-black/50 border border-purple-500/30 rounded-xl text-white placeholder-gray-300 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/40 transition-all duration-300 backdrop-blur-sm";
+
+const ErrorText = ({ id, message }) =>
+  message ? (
+    <p id={id} className="text-red-300 text-sm mt-2 text-left" role="alert">
+      {message}
+    </p>
+  ) : null;
+
 const Update = () => {
   const navigate = useNavigate();
   const { data, setdata } = useContext(recipecontext);
   const { id } = useParams();
 
-  // Find the specific recipe to update
   const recipeToUpdate = data.find((recipe) => recipe.id === id);
 
-  // Initialize react-hook-form
   const {
     register,
     handleSubmit,
     control,
-    reset,watch,
+    reset,
     formState: { errors },
   } = useForm({
     defaultValues: recipeToUpdate || {
@@ -50,7 +64,6 @@ const Update = () => {
     },
   });
 
-  // Use useEffect to reset the form data if the context data loads later
   useEffect(() => {
     if (recipeToUpdate) {
       reset(recipeToUpdate);
@@ -58,19 +71,14 @@ const Update = () => {
   }, [recipeToUpdate, reset]);
 
   const SubmitHandler = (updatedRecipeData) => {
-    // Keep the original ID
     updatedRecipeData.id = id;
+    updatedRecipeData.ingredients = (updatedRecipeData.ingredients || []).filter((item) => item?.name?.trim());
 
-    // Update the main data array in the context
-    // setdata((prevData) =>
-    //   prevData.map((recipe) => (recipe.id === id ? updatedRecipeData : recipe))
-    // );
-    const updatedArray = data.map((recipe) => 
-    recipe.id === id ? updatedRecipeData : recipe
-  );
+    const updatedArray = data.map((recipe) =>
+      recipe.id === id ? updatedRecipeData : recipe
+    );
     setdata(updatedArray);
-    // localStorage.setItem("recipes", JSON.stringify(updatedRecipeData));
-      localStorage.setItem("recipes", JSON.stringify(updatedArray));
+    localStorage.setItem("recipes", JSON.stringify(updatedArray));
 
     toast.success("Recipe Updated Successfully!");
     navigate(`/recipes/details/${id}`);
@@ -79,28 +87,46 @@ const Update = () => {
   const { fields, append, remove } = useFieldArray({
     control,
     name: "ingredients",
+    rules: {
+      validate: (items) =>
+        (Array.isArray(items) && items.some((item) => item?.name?.trim())) ||
+        "Add at least one ingredient with a name",
+    },
   });
 
-  // If the recipe isn't found, show a loading or error state
+  const ingredientError = errors.ingredients?.root?.message || errors.ingredients?.message;
+
   if (!recipeToUpdate) {
     return (
-      <div className="min-h-screen  flex items-center justify-center">
-        <ShinyText
-          text="Loading recipe or recipe not found..."
-          speed={1}
-          className="text-2xl text-white"
-        />
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-4">
+        <title>Recipe Not Found | Recipe Vault</title>
+        <meta name="description" content="This recipe could not be found in Recipe Vault." />
+        <h1>
+          <ShinyText
+            text="Recipe not found"
+            speed={1}
+            className="text-2xl text-white"
+          />
+        </h1>
+        <button
+          type="button"
+          onClick={() => navigate("/recipes")}
+          className="min-h-11 px-4 text-purple-200 underline"
+        >
+          Back to recipes
+        </button>
       </div>
     );
   }
 
   return (
     <div className="relative min-h-screen w-full flex items-center justify-center overflow-hidden bg-linear-to-br from-purple-900/20 via-black to-pink-900/20">
-      <div className="fixed inset-0 z-0 bg-linear-to-br from-purple-900/20 via-black to-pink-900/20">
-        <ImageTrail items={IMAGES} variant={5} />
+      <title>{`Update ${recipeToUpdate.title} | Recipe Vault`}</title>
+      <meta name="description" content={`Edit the recipe ${recipeToUpdate.title} in Recipe Vault.`} />
+      <div className="fixed inset-0 z-0 bg-linear-to-br from-purple-900/20 via-black to-pink-900/20" aria-hidden="true">
+        <LazyImageTrail items={IMAGES} variant={5} />
       </div>
-      <div className="w-full max-w-4xl  p-6">
-        {/* Header Section */}
+      <div className="relative z-10 w-full max-w-4xl px-4 py-6 sm:px-6 md:px-8 pb-24 min-w-0">
         <ScrollFloat
           textClassName="text-white font-bold"
           scrollStart="top bottom"
@@ -113,144 +139,114 @@ const Update = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8 }}
           >
-            <ShinyText
-              text="Update Recipe"
-              disabled={false}
-              speed={3}
-              // Using darker shades for better contrast on a dark background
-              className="text-3xl md:text-5xl text- font-bold bg-linear-to-r from-purple-500 to-pink-500 bg-clip-text block mb-2"
-            />
+            <h1>
+              <ShinyText
+                text="Update Recipe"
+                disabled={false}
+                speed={3}
+                className="text-3xl md:text-5xl font-bold bg-linear-to-r from-purple-500 to-pink-500 bg-clip-text block mb-2"
+              />
+            </h1>
 
             <motion.p
-              className="text-gray-400 text-lg"
+              className="text-gray-300 text-lg"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.6 }}
             >
               Updating:{" "}
-              <span className="text-white font-semibold">
-                {recipeToUpdate.title}
-              </span>
+              <span className="text-white font-semibold">{recipeToUpdate.title}</span>
             </motion.p>
           </motion.div>
         </ScrollFloat>
 
-        {/* Enhanced Form */}
-        <form onSubmit={handleSubmit(SubmitHandler)}>
+        <form onSubmit={handleSubmit(SubmitHandler)} noValidate>
           <BlurCard
             delay={200}
             direction="bottom"
-            className="  w-full  text-center mb-8 p-6 bg-white/5 backdrop-blur-sm rounded-2xl border border-white/10"
+            className="w-full text-center mb-8 p-4 sm:p-6 bg-white/5 backdrop-blur-sm rounded-2xl border border-white/10"
           >
-            <div className="space-y-6  ">
-              {/* Title Input */}
+            <div className="space-y-6">
               <motion.div
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.1 }}
               >
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  <ShinyText
-                    text="Recipe Title"
-                    speed={3}
-                    className="text-2xl"
-                  />
+                <label htmlFor="title" className="block text-sm font-medium text-gray-300 mb-2">
+                  <ShinyText text="Recipe Title" speed={3} className="text-2xl" />
                 </label>
                 <input
+                  id="title"
                   type="text"
-                  {...register("title", { required: "Title is required" })}
+                  {...register("title", requiredText("Title is required"))}
                   placeholder="Enter title of Recipe"
-                  className="  ease-out 
-           hover:scale-103 
-           hover:shadow-2xl hover:shadow-purple-500/40 w-full p-4 bg-black/50 border border-purple-500/30 rounded-xl text-white placeholder-gray-400 focus:border-purple-500/75 focus:ring-2 focus:ring-purple-500/20 transition-all duration-300 backdrop-blur-sm"
+                  aria-invalid={errors.title ? "true" : "false"}
+                  aria-describedby={errors.title ? "title-error" : undefined}
+                  className={fieldClass}
                 />
-                {errors.title && (
-                  <motion.p
-                    initial={{ opacity: 0, y: -10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="text-red-400 text-sm mt-1"
-                  >
-                    {errors.title.message}
-                  </motion.p>
-                )}
+                <ErrorText id="title-error" message={errors.title?.message} />
               </motion.div>
 
-              {/* Image URL */}
               <motion.div
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.2 }}
               >
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  <ShinyText text="Image URL" speed={3} className="text-2xl" />
-                </label>
-                <input
-                  type="url"
-                  {...register("image", { required: "Image URL is required" })}
-                  placeholder="Enter image URL of Recipe"
-                  className=" hover:scale-103 
-           hover:shadow-2xl hover:shadow-purple-500/40 w-full p-4 bg-black/50 border border-purple-500/30 rounded-xl text-white placeholder-gray-400 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all duration-300 backdrop-blur-sm"
-                />
+                <p id="recipe-photo-label" className="block text-sm font-medium text-gray-300 mb-2 text-center sm:text-left">
+                  <ShinyText text="Recipe photo" speed={3} className="text-2xl" />
+                </p>
+                <div aria-labelledby="recipe-photo-label">
+                  <Controller
+                    name="image"
+                    control={control}
+                    rules={{
+                      required: "Add a recipe photo",
+                      validate: (v) =>
+                        isValidRecipeImageRef(v) ||
+                        "Choose a gallery image, upload, or paste a valid image URL",
+                    }}
+                    render={({ field, fieldState }) => (
+                      <RecipeImageInput
+                        value={field.value || ""}
+                        onChange={field.onChange}
+                        error={fieldState.error?.message}
+                      />
+                    )}
+                  />
+                </div>
               </motion.div>
-                {/* Image Preview - only render if image URL exists */}
-                          {watch("image") && (
-                            <motion.div className="mt-4 rounded-xl overflow-hidden p-4  h-48">
-                              <img
-                                src={watch("image")}
-                                alt="Recipe preview"
-                                className="w-full h-full object-cover rounded-3xl object-center-bottom"
-                                onError={(e) =>
-                                  (e.target.src =
-                                    "https://via.placeholder.com/400x300?text=Invalid+URL")
-                                }
-                              />
-                            </motion.div>
-                          )}
-              
 
-              {/* Description */}
               <motion.div
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.3 }}
               >
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  <ShinyText
-                    text="Description"
-                    speed={3}
-                    className="text-2xl"
-                  />
+                <label htmlFor="description" className="block text-sm font-medium text-gray-300 mb-2">
+                  <ShinyText text="Description" speed={3} className="text-2xl" />
                 </label>
                 <textarea
-                  {...register("description", {
-                    required: "Description is required",
-                  })}
+                  id="description"
+                  {...register("description", requiredText("Description is required"))}
                   placeholder="Describe your amazing recipe..."
                   rows="3"
-                  className=" hover:scale-103 
-           hover:shadow-2xl hover:shadow-purple-500/40 w-full p-4 bg-black/50 border border-purple-500/30 rounded-xl text-white placeholder-gray-400 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all duration-300 backdrop-blur-sm resize-none"
+                  aria-invalid={errors.description ? "true" : "false"}
+                  aria-describedby={errors.description ? "description-error" : undefined}
+                  className={`${fieldClass} resize-none`}
                 />
+                <ErrorText id="description-error" message={errors.description?.message} />
               </motion.div>
 
-              {/* Ingredients Section */}
-              <motion.div
+              <motion.fieldset
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.4 }}
-                className="bg-black/30 hover:scale-103 
-           hover:shadow-2xl hover:shadow-purple-500/40 p-6 rounded-2xl border border-purple-500/20"
+                className="bg-black/30 p-4 sm:p-6 rounded-2xl border border-purple-500/20"
               >
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  <ShinyText
-                    text="Ingredients"
-                    speed={3}
-                    className="text-2xl font-bold"
-                  />
-                </label>
-                <div className="flex items-center justify-between  mb-4">
-                  <span className="text-sm text-gray-400">
-                    {fields.length} items
-                  </span>
+                <legend className="block text-sm font-medium text-gray-300 mb-2">
+                  <ShinyText text="Ingredients" speed={3} className="text-2xl font-bold" />
+                </legend>
+                <div className="flex items-center justify-between mb-4">
+                  <span className="text-sm text-gray-300">{fields.length} items</span>
                 </div>
 
                 <AnimatePresence>
@@ -261,38 +257,43 @@ const Update = () => {
                       animate={{ opacity: 1, height: "auto" }}
                       exit={{ opacity: 0, height: 0 }}
                       transition={{ duration: 0.3 }}
-                      className="flex items-center gap-3 mb-3 p-3 bg-black/40 rounded-lg hover:bg-black/60 transition-colors"
+                      className="flex flex-col sm:flex-row sm:items-center gap-3 mb-3 p-3 bg-black/40 rounded-lg hover:bg-black/60 transition-colors"
                     >
+                      <div className="flex gap-2 w-full sm:w-auto shrink-0">
+                        <label htmlFor={`ingredient-qty-${index}`} className="sr-only">Quantity for ingredient {index + 1}</label>
+                        <input
+                          id={`ingredient-qty-${index}`}
+                          {...register(`ingredients.${index}.quantity`, {
+                            required: "Quantity is required",
+                          })}
+                          placeholder="Qty"
+                          type="number"
+                          aria-invalid={errors.ingredients?.[index]?.quantity ? "true" : "false"}
+                          className="w-full sm:w-20 min-h-11 p-2 bg-black/50 border border-gray-600 rounded-lg text-white text-center focus:border-purple-500 focus:ring-1 focus:ring-purple-500/30"
+                        />
+                        <label htmlFor={`ingredient-unit-${index}`} className="sr-only">Unit for ingredient {index + 1}</label>
+                        <input
+                          id={`ingredient-unit-${index}`}
+                          {...register(`ingredients.${index}.unit`)}
+                          placeholder="Unit"
+                          className="w-full sm:w-24 min-h-11 p-2 bg-black/50 border border-gray-600 rounded-lg text-white placeholder-gray-300 focus:border-purple-500 focus:ring-1 focus:ring-purple-500/30"
+                        />
+                      </div>
+                      <label htmlFor={`ingredient-name-${index}`} className="sr-only">Name for ingredient {index + 1}</label>
                       <input
-                        {...register(`ingredients.${index}.quantity`, {
-                          required: "Quantity is required",
-                        })}
-                        placeholder="Qty"
-                        type="number"
-                        className="w-20 p-2 bg-black/50 border border-gray-600 rounded-lg text-white text-center focus:border-purple-500 focus:ring-1 focus:ring-purple-500/30"
-                      />
-                      <input
-                        {...register(`ingredients.${index}.unit`)}
-                        placeholder="Unit"
-                        className="w-24 p-2 bg-black/50 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:border-purple-500 focus:ring-1 focus:ring-purple-500/30"
-                      />
-                      <input
+                        id={`ingredient-name-${index}`}
                         {...register(`ingredients.${index}.name`)}
                         placeholder="Ingredient Name"
-                        className="flex-1 p-2 bg-black/50 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:border-purple-500 focus:ring-1 focus:ring-purple-500/30"
+                        className="flex-1 min-h-11 min-w-0 p-2 bg-black/50 border border-gray-600 rounded-lg text-white placeholder-gray-300 focus:border-purple-500 focus:ring-1 focus:ring-purple-500/30"
                       />
                       <Magnet padding={20} magnetStrength={30}>
                         <button
                           type="button"
                           onClick={() => remove(index)}
-                          className="p-2 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg transition-all duration-200"
+                          className="p-2.5 self-end sm:self-auto text-red-300 hover:text-red-200 hover:bg-red-500/10 rounded-lg transition-all duration-200 min-h-11 min-w-11 flex items-center justify-center"
+                          aria-label={`Remove ingredient ${index + 1}`}
                         >
-                          <svg
-                            className="w-5 h-5"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
+                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path
                               strokeLinecap="round"
                               strokeLinejoin="round"
@@ -302,143 +303,126 @@ const Update = () => {
                           </svg>
                         </button>
                       </Magnet>
+                      {errors.ingredients?.[index]?.quantity && (
+                        <p className="text-red-300 text-sm sm:basis-full" role="alert">
+                          {errors.ingredients[index].quantity.message}
+                        </p>
+                      )}
                     </motion.div>
                   ))}
                 </AnimatePresence>
+                <ErrorText id="ingredients-error" message={ingredientError} />
 
                 <Magnet padding={30} magnetStrength={20}>
                   <button
                     type="button"
                     onClick={() => append({ name: "", quantity: "", unit: "" })}
-                    className="w-full p-2 py-3  bg-linear-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-xl font-semibold transition-all duration-300 transform hover:scale-105 flex items-center justify-center gap-2"
+                    className="w-full p-2 py-3 min-h-11 bg-linear-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-xl font-semibold transition-all duration-300 transform hover:scale-105 flex items-center justify-center gap-2"
                   >
-                    <svg
-                      className="w-5 h-5"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M12 4v16m8-8H4"
-                      />
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                     </svg>
                     Add Ingredient
                   </button>
                 </Magnet>
-              </motion.div>
+              </motion.fieldset>
 
-              {/* Instructions */}
               <motion.div
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.5 }}
               >
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  <ShinyText
-                    text="Instructions"
-                    speed={3}
-                    className="text-2xl"
-                  />
+                <label htmlFor="instruction" className="block text-sm font-medium text-gray-300 mb-2">
+                  <ShinyText text="Instructions" speed={3} className="text-2xl" />
                 </label>
                 <textarea
-                  {...register("instruction", {
-                    required: "Instructions are required",
-                  })}
+                  id="instruction"
+                  {...register("instruction", requiredText("Instructions are required"))}
                   placeholder="Step-by-step instructions..."
                   rows="4"
-                  className="hover:scale-103 
-           hover:shadow-2xl hover:shadow-purple-500/40 w-full p-4 bg-black/50 border border-purple-500/30 rounded-xl text-white placeholder-gray-400 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all duration-300 backdrop-blur-sm resize-none"
+                  aria-invalid={errors.instruction ? "true" : "false"}
+                  aria-describedby={errors.instruction ? "instruction-error" : undefined}
+                  className={`${fieldClass} resize-none`}
                 />
+                <ErrorText id="instruction-error" message={errors.instruction?.message} />
               </motion.div>
 
-              {/* Category Select */}
               <motion.div
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.6 }}
               >
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label htmlFor="category" className="block text-sm font-medium text-gray-300 mb-2">
                   <ShinyText text="Category" speed={3} className="text-2xl" />
                 </label>
                 <select
-                  {...register("category", {
-                    required: "Category is required",
-                  })}
-                  className="hover:scale-103 
-           hover:shadow-2xl hover:shadow-purple-500/40 w-full p-4 bg-black/50 border border-purple-500/30 rounded-xl text-white focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all duration-300 backdrop-blur-sm appearance-none"
+                  id="category"
+                  {...register("category", { required: "Category is required" })}
+                  aria-invalid={errors.category ? "true" : "false"}
+                  aria-describedby={errors.category ? "category-error" : undefined}
+                  className={`${fieldClass} appearance-none`}
                 >
-                  <option value="" disabled className="bg-gray-800">
-                    Select a Category
-                  </option>
+                  <option value="" disabled className="bg-gray-800">Select a Category</option>
+                  {recipeToUpdate.category && recipeToUpdate.category !== recipeToUpdate.category.toLowerCase() && (
+                    <option value={recipeToUpdate.category} className="bg-gray-800">
+                      {recipeToUpdate.category}
+                    </option>
+                  )}
                   <optgroup label="By Meal Type" className="bg-gray-800">
-                    <option value="appetizer" className="bg-gray-800">
-                      Appetizer & Snack
-                    </option>
-                    <option value="breakfast" className="bg-gray-800">
-                      Breakfast
-                    </option>
-                    <option value="lunch" className="bg-gray-800">
-                      Lunch
-                    </option>
-                    <option value="dinner" className="bg-gray-800">
-                      Dinner
-                    </option>
-                    <option value="dessert" className="bg-gray-800">
-                      Dessert 🍰
-                    </option>
-                    <option value="main-course" className="bg-gray-800">
-                      Main Course
-                    </option>
-                    <option value="side-dish" className="bg-gray-800">
-                      Side Dish
-                    </option>
+                    <option value="appetizer" className="bg-gray-800">Appetizer & Snack</option>
+                    <option value="breakfast" className="bg-gray-800">Breakfast</option>
+                    <option value="lunch" className="bg-gray-800">Lunch</option>
+                    <option value="dinner" className="bg-gray-800">Dinner</option>
+                    <option value="high-tea" className="bg-gray-800">Supper</option>
+                    <option value="dessert" className="bg-gray-800">Dessert 🍰</option>
+                    <option value="main-course" className="bg-gray-800">Main Course</option>
+                    <option value="side-dish" className="bg-gray-800">Side Dish</option>
+                  </optgroup>
+                  <optgroup label="By Dish Type" className="bg-gray-800">
+                    <option value="soup" className="bg-gray-800">Soup</option>
+                    <option value="salad" className="bg-gray-800">Salad 🥗</option>
+                    <option value="baking" className="bg-gray-800">Baking</option>
+                    <option value="drink" className="bg-gray-800">Drink / Beverage 🍹</option>
+                    <option value="sauce" className="bg-gray-800">Sauce / Condiment</option>
                   </optgroup>
                   <optgroup label="By Diet" className="bg-gray-800">
-                    <option value="vegetarian" className="bg-gray-800">
-                      Vegetarian
-                    </option>
-                    <option value="vegan" className="bg-gray-800">
-                      Vegan 🌱
-                    </option>
-                    <option value="gluten-free" className="bg-gray-800">
-                      Gluten-Free
-                    </option>
-                    <option value="keto" className="bg-gray-800">
-                      Keto
-                    </option>
-                    <option value="healthy" className="bg-gray-800">
-                      Healthy
-                    </option>
+                    <option value="vegetarian" className="bg-gray-800">Vegetarian</option>
+                    <option value="vegan" className="bg-gray-800">Vegan 🌱</option>
+                    <option value="gluten-free" className="bg-gray-800">Gluten-Free</option>
+                    <option value="keto" className="bg-gray-800">Keto</option>
+                    <option value="healthy" className="bg-gray-800">Healthy</option>
+                  </optgroup>
+                  <optgroup label="By Cuisine" className="bg-gray-800">
+                    <option value="indian" className="bg-gray-800">Indian</option>
+                    <option value="italian" className="bg-gray-800">Italian 🍝</option>
+                    <option value="mexican" className="bg-gray-800">Mexican</option>
+                    <option value="chinese" className="bg-gray-800">Chinese</option>
+                    <option value="american" className="bg-gray-800">American</option>
                   </optgroup>
                 </select>
+                <ErrorText id="category-error" message={errors.category?.message} />
               </motion.div>
 
-              {/* Chef Name */}
               <motion.div
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.7 }}
               >
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  <ShinyText
-                    text="Chef's Name"
-                    speed={3}
-                    className="text-2xl"
-                  />
+                <label htmlFor="chef" className="block text-sm font-medium text-gray-300 mb-2">
+                  <ShinyText text="Chef's Name" speed={3} className="text-2xl" />
                 </label>
                 <input
+                  id="chef"
                   type="text"
-                  {...register("chef", { required: "Chef name is required" })}
+                  {...register("chef", requiredText("Chef name is required"))}
                   placeholder="Enter name of Recipe Crafter..."
-                  className="hover:scale-103 
-           hover:shadow-2xl hover:shadow-purple-500/40 w-full p-4 bg-black/50 border border-purple-500/30 rounded-xl text-white placeholder-gray-400 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all duration-300 backdrop-blur-sm"
+                  aria-invalid={errors.chef ? "true" : "false"}
+                  aria-describedby={errors.chef ? "chef-error" : undefined}
+                  className={fieldClass}
                 />
+                <ErrorText id="chef-error" message={errors.chef?.message} />
               </motion.div>
 
-              {/* Submit Button */}
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -446,14 +430,9 @@ const Update = () => {
                 className="pt-6"
               >
                 <Magnet padding={50} magnetStrength={15}>
-                  <button 
-                    // as="button"
+                  <button
                     type="submit"
-                    // color="green"
-                    // speed="3s"
-                    
-                    className="
-           hover:shadow-2xl p-2 focus:bg-blue-500 cursor-pointer hover:shadow-green-500/40 w-full py-4 bg-linear-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-bold text-lg rounded-2xl transition-all duration-300 transform hover:scale-105"
+                    className="hover:shadow-2xl p-2 cursor-pointer hover:shadow-green-500/40 w-full py-4 min-h-11 bg-linear-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-bold text-lg rounded-2xl transition-all duration-300 transform hover:scale-105"
                   >
                     <ShinyText
                       text="Update Recipe"
