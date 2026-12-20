@@ -1,6 +1,7 @@
 // src/components/TiltedCard.jsx
 import { useRef, useState, useEffect } from 'react';
-import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
+import { motion, useMotionValue, useSpring, useTransform } from 'motion/react';
+import { unsplashSrcSet } from '@/lib/imageUtils';
 
 const springValues = { damping: 30, stiffness: 100, mass: 2 };
 
@@ -8,7 +9,9 @@ export default function TiltedCard({
   imageSrc,
   altText = 'Tilted card image',
   captionText = '',
-  className = '', // We will pass your "w-[30vw] h-[50vh]" classes here
+  className = '',
+  containerHeight,
+  containerWidth,
   scaleOnHover = 1.1,
   rotateAmplitude = 14,
   overlayContent = null,
@@ -79,8 +82,8 @@ export default function TiltedCard({
   return (
     <figure
       ref={ref}
-      // Apply sizing and layout classes to the main figure
-      className={`relative perspective-midrange flex flex-col items-center justify-center ${className}`} 
+      className={`relative perspective-midrange flex flex-col items-center justify-center max-w-full ${className}`}
+      style={containerHeight || containerWidth ? { height: containerHeight, width: containerWidth, maxWidth: '100%' } : undefined}
       onMouseMove={handleMouse}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
@@ -95,11 +98,13 @@ export default function TiltedCard({
       >
         <motion.img
           src={imageSrc}
+          srcSet={unsplashSrcSet(imageSrc)}
+          sizes="(min-width: 640px) 400px, 80vw"
+          width="400"
+          height="500"
+          loading="lazy"
           alt={altText}
           className="absolute top-0 left-0 w-full h-full object-cover rounded-xl will-change-transform transform:[translateZ(0)]"
-
-
-          // Note: The 'rounded-2xl' from your original code is now on the image
         />
         {displayOverlayContent && overlayContent && (
           <motion.div 

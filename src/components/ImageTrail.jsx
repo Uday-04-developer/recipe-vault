@@ -1,94 +1,109 @@
-// src/components/ImageTrail.jsx
+import { useEffect, useRef } from 'react';
+import { animate } from 'motion';
+import { unsplashSrcSet } from '@/lib/imageUtils';
 
-import React, { useEffect, useRef } from 'react';
-import { gsap } from 'gsap';
-
-const ImageTrail = ({ items = [], variant = 5 }) => {
+const ImageTrail = ({ items = [] }) => {
   const containerRef = useRef(null);
   const imagesRef = useRef([]);
   const currentIndexRef = useRef(0);
+  const animationsRef = useRef([]);
 
   useEffect(() => {
-    if (!containerRef.current) return;
+    if (!containerRef.current || items.length === 0) return;
 
     let lastMousePos = { x: 0, y: 0 };
     let mousePos = { x: 0, y: 0 };
-    
-    // Track mouse movement
+
     const handleMouseMove = (e) => {
       mousePos = { x: e.clientX, y: e.clientY };
     };
 
-    // Create image trail effect
+    let rafId;
     const animateImages = () => {
-      // Calculate distance moved
       const dx = mousePos.x - lastMousePos.x;
       const dy = mousePos.y - lastMousePos.y;
       const distance = Math.sqrt(dx * dx + dy * dy);
 
-      // Only show images when mouse moves significantly
       if (distance > 50) {
-        const img = imagesRef.current[currentIndexRef.current];
-        
+        const index = currentIndexRef.current;
+        const img = imagesRef.current[index];
+
         if (img) {
-          // Position image at mouse location
-          gsap.set(img, {
-            x: mousePos.x,
-            y: mousePos.y,
-            scale: 0,
-            opacity: 1,
-          });
+          animationsRef.current[index]?.forEach((animation) => animation.stop());
 
-          // Animate image appearance and fade
-          gsap.to(img, {
-            scale: 1,
-            duration: 0.4,
-            ease: 'power2.out',
-          });
+          // Position with left/top so the scale animation cannot move the image.
+          img.style.left = `${mousePos.x}px`;
+          img.style.top = `${mousePos.y}px`;
+          img.style.transform = 'translate(-50%, -50%) scale(0)';
+          img.style.opacity = '1';
 
-          gsap.to(img, {
-            opacity: 0,
-            scale: 0.8,
-            duration: 0.6,
-            delay: 0.3,
-            ease: 'power2.in',
-          });
+          const scaleAnimation = animate(
+            img,
+            {
+              transform: [
+                'translate(-50%, -50%) scale(0)',
+                'translate(-50%, -50%) scale(1)',
+                'translate(-50%, -50%) scale(0.8)',
+              ],
+            },
+            {
+              duration: 0.9,
+              times: [0, 0.4 / 0.9, 1],
+              ease: ['easeOut', 'easeIn'],
+            }
+          );
 
-          // Cycle through images
-          currentIndexRef.current = (currentIndexRef.current + 1) % items.length;
+          const fadeAnimation = animate(
+            img,
+            { opacity: [1, 1, 0] },
+            {
+              duration: 0.9,
+              times: [0, 0.3 / 0.9, 1],
+              ease: ['linear', 'easeIn'],
+            }
+          );
+
+          animationsRef.current[index] = [scaleAnimation, fadeAnimation];
+          currentIndexRef.current = (index + 1) % items.length;
         }
 
         lastMousePos = { ...mousePos };
       }
 
-      requestAnimationFrame(animateImages);
+      rafId = requestAnimationFrame(animateImages);
     };
 
     window.addEventListener('mousemove', handleMouseMove);
-    const rafId = requestAnimationFrame(animateImages);
+    rafId = requestAnimationFrame(animateImages);
 
     return () => {
       window.removeEventListener('mousemove', handleMouseMove);
       cancelAnimationFrame(rafId);
+      animationsRef.current.forEach((animations) => animations?.forEach((animation) => animation.stop()));
     };
   }, [items]);
 
   return (
-    <div 
-      ref={containerRef} 
+    <div
+      ref={containerRef}
       className="fixed inset-0 pointer-events-none"
       style={{ zIndex: 0 }}
+      aria-hidden="true"
     >
       {items.map((src, index) => (
         <img
           key={index}
           ref={(el) => (imagesRef.current[index] = el)}
           src={src}
+          srcSet={unsplashSrcSet(src, [200, 400])}
+          sizes="102px"
+          width="102"
+          height="105"
           alt=""
-          className="absolute pointer-events-none rounded-xl shadow-2xl"
+          className="absolute left-0 top-0 pointer-events-none rounded-xl shadow-2xl"
           style={{
-            width: '102px',        // Smaller aesthetic size
-            height: '105px',       // 4:3 aspect ratio
+            width: '102px',
+            height: '105px',
             objectFit: 'cover',
             transform: 'translate(-50%, -50%)',
             opacity: 0,

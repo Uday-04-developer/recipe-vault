@@ -9,23 +9,23 @@ import FreeSplitText from "@/components/FreeSplitText";
 
 
 
-// A thematic "messy" image for the 404 state
-const ERROR_IMAGE = "https://images.unsplash.com/photo-1516746924756-eef3960775b7?q=80&w=800&auto=format&fit=crop";
+const ERROR_IMAGE = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&q=80&w=800";
 
 const PageNotFound = () => {
   return (
-    <div className="relative min-h-screen w-full flex flex-col items-center justify-center bg-black overflow-hidden text-white p-6">
-      
-      {/* Background Ambient Glow */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-purple-900/10 rounded-full blur-[120px] pointer-events-none" />
+    <div className="relative min-h-dvh w-full flex flex-col items-center justify-center bg-black overflow-hidden text-white p-4 sm:p-6">
+      <title>Page Not Found | Recipe Vault</title>
+      <meta name="description" content="The page you requested could not be found in Recipe Vault." />
+      <meta name="robots" content="noindex" />
 
-      <div className="z-10 flex flex-col items-center text-center gap-10 max-w-4xl">
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] max-w-full bg-purple-900/10 rounded-full blur-[120px] pointer-events-none" aria-hidden="true" />
+
+      <div className="z-10 flex flex-col items-center text-center gap-8 sm:gap-10 max-w-4xl w-full px-2">
         
-        {/* 1. The Interactive 404 Card */}
-        <div className="relative">
+        <div className="relative max-w-full">
           <TiltedCard
             imageSrc={ERROR_IMAGE}
-            altText="404 Mess"
+            altText="A bowl of salad"
             containerHeight="320px"
             containerWidth="320px"
             imageHeight="320px"
@@ -35,24 +35,25 @@ const PageNotFound = () => {
             displayOverlayContent={true}
             overlayContent={
               <div className="absolute inset-0 flex items-center justify-center">
-                <h1 className="text-[160px] font-black text-white/20 select-none mix-blend-overlay tracking-tighter">
+                <p className="text-[clamp(5rem,35vw,10rem)] font-black text-white/20 select-none mix-blend-overlay tracking-tighter" aria-hidden="true">
                   404
-                </h1>
+                </p>
               </div>
             }
             className="rounded-full overflow-hidden border border-white/10 shadow-2xl shadow-purple-900/20"
           />
         </div>
 
-        {/* 2. The Animated Text */}
         <div className="space-y-4">
-          <ShinyText 
-            text="Oops! The Recipe Got Burnt." 
-            speed={7} 
-            className="text-4xl md:text-6xl font-bold tracking-tight" 
-          />
-          
-          <div className="text-zinc-400 text-lg md:text-xl max-w-lg mx-auto leading-relaxed">
+          <h1>
+            <ShinyText
+              text="Oops! The Recipe Got Burnt."
+              speed={7}
+              className="text-2xl sm:text-4xl md:text-6xl font-bold tracking-tight px-2"
+            />
+          </h1>
+
+          <div className="text-zinc-300 text-lg md:text-xl max-w-lg mx-auto leading-relaxed">
              <FreeSplitText
               tag="p"
               text="We looked in the fridge, the oven, and even under the table. But this page seems to be missing from our cookbook."
@@ -63,22 +64,20 @@ const PageNotFound = () => {
           </div>
         </div>
 
-        {/* 3. The Magnetic Button */}
-       
-        <Magnet padding={50} magnetStrength={30} className=" hover:cursor-pointer hover:scale-101 shadow-2xl  rounded-2xl">
-         <StarBorder 
-            as={Link} 
-            to="/" 
-            color="#3275F8" // Matching your purple theme
+        <Magnet padding={50} magnetStrength={30} className="hover:cursor-pointer shadow-2xl rounded-2xl">
+         <StarBorder
+            as={Link}
+            to="/"
+            color="#3275F8"
             speed="4s"
             className="group bg-transparent"
           >
          <HoverBorderGradient
                 containerClassName="rou"
-                as="button"
-                className=" text-white bg-linear-to-b  from-gray-950 to-gray-900 flex items-center space-x-2 group:"
+                as="span"
+                className="text-white bg-linear-to-b from-gray-950 to-gray-900 flex items-center space-x-2"
               >
-                <span className="flex items-center gap-3 text-lg font-medium text-gray-500 hover:text-white transition-all hover:cursor-pointer ">
+                <span className="flex items-center gap-3 text-lg font-medium text-gray-200 hover:text-white transition-all">
               <svg 
                 xmlns="http://www.w3.org/2000/svg" 
                 fill="none" 

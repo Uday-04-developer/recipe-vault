@@ -4,7 +4,7 @@ import Navbar from './components/Navbar'
 
 const App = () => {
   return (
-    <div className='min-w-screen min-h-screen text-gray-50 '>
+    <div className="min-h-dvh min-w-0 w-full overflow-x-hidden text-gray-50 pb-[env(safe-area-inset-bottom)]">
      
 
       <Navbar />
